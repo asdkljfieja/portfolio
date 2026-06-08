@@ -140,6 +140,93 @@
   .modal-preview .row { display: flex; justify-content: space-between; padding: 3px 0; }
   .modal-preview .row.divider { border-top: 1px solid var(--border); margin-top: 6px; padding-top: 8px; font-weight: 700; font-size: 14px; }
   .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+  /* ===== Mobile: ~700px 以下 — テーブルをカード化して横スクロール不要に ===== */
+  @media (max-width: 700px) {
+    body { padding: 12px; font-size: 13px; }
+    h1 { font-size: 18px; }
+    .subtitle { font-size: 11px; margin-bottom: 14px; }
+    .panel { padding: 12px; margin-bottom: 12px; }
+    .panel h2 { font-size: 12px; }
+
+    /* サマリーカード: 2列固定で詰める */
+    .summary { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .card { padding: 10px; }
+    .card .value { font-size: 16px; }
+    .card .label, .card .sub { font-size: 10px; }
+
+    /* 銘柄追加フォーム: 1列 */
+    .form-row { grid-template-columns: 1fr; }
+
+    /* 入出金: 縦並びにせず横のまま */
+    .cash-row { flex-wrap: wrap; }
+    .cash-row input { min-width: 0; flex: 1 1 100%; margin-bottom: 4px; }
+
+    /* 保有銘柄テーブル → カード化 */
+    .table-wrap { overflow: visible; }
+    #holdings-table { display: block; }
+    #holdings-table thead { display: none; }
+    #holdings-table tfoot { display: none; } /* 合計はサマリーカードでカバー */
+    #holdings-table tbody { display: block; }
+    #holdings-table tbody tr {
+      display: block;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 10px;
+      padding: 10px 12px;
+    }
+    #holdings-table td {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      border: none;
+      text-align: right;
+      white-space: normal;
+      font-size: 13px;
+    }
+    #holdings-table td[data-label]::before {
+      content: attr(data-label);
+      color: var(--text-dim);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      text-align: left;
+      flex-shrink: 0;
+      margin-right: 8px;
+    }
+    /* 銘柄コードと名前は見出し風に */
+    #holdings-table td[data-label="コード"],
+    #holdings-table td[data-label="銘柄名"] {
+      padding-bottom: 2px;
+    }
+    #holdings-table td[data-label="銘柄名"] {
+      font-weight: 600;
+      padding-bottom: 8px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    /* 前日比セルの2行表示は1行にまとめる */
+    #holdings-table td[data-label="前日比"] span br { display: none; }
+    #holdings-table td[data-label="前日比"] span span { margin-left: 6px; }
+    /* アクションボタンの行 */
+    #holdings-table td:last-child {
+      justify-content: flex-end;
+      gap: 6px;
+      padding-top: 10px;
+      margin-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+    /* 空状態セル */
+    #holdings-table td.empty { display: block; text-align: center; }
+
+    /* モーダル */
+    .modal { padding: 12px; }
+    .modal-content { padding: 16px; }
+    .modal-grid { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
@@ -174,8 +261,8 @@
       <h2>銘柄を追加（買い）</h2>
       <div class="form-row">
         <div class="field">
-          <label>銘柄コード（4桁）</label>
-          <input type="text" id="in-code" placeholder="例: 7203" maxlength="5">
+          <label>銘柄コード（4-5桁 / 英字可）</label>
+          <input type="text" id="in-code" placeholder="例: 7203, 200A, 1306" maxlength="5">
         </div>
         <div class="field">
           <label>銘柄名（任意・未入力なら自動取得）</label>
@@ -565,17 +652,17 @@ function render() {
       : `<span class="muted">—</span>`;
     return `
       <tr>
-        <td>${h.code}</td>
-        <td>${escapeHtml(h.name || "—")}</td>
-        <td>${h.shares.toLocaleString("ja-JP")}</td>
-        <td>${yenDec(h.avgPrice)}</td>
-        <td>${yenDec(h.price)}</td>
-        <td>${dayText}</td>
-        <td>${yen(c.market)}</td>
-        <td>${yen(c.cost)}</td>
-        <td class="${gainCls(c.pnl)}">${signedYen(c.pnl)}</td>
-        <td class="${gainCls(c.pnlPct)}">${pct(c.pnlPct)}</td>
-        <td>${alloc != null ? alloc.toFixed(1) + "%" : "—"}</td>
+        <td data-label="コード">${h.code}</td>
+        <td data-label="銘柄名">${escapeHtml(h.name || "—")}</td>
+        <td data-label="株数">${h.shares.toLocaleString("ja-JP")}</td>
+        <td data-label="取得単価">${yenDec(h.avgPrice)}</td>
+        <td data-label="現在値">${yenDec(h.price)}</td>
+        <td data-label="前日比">${dayText}</td>
+        <td data-label="評価額">${yen(c.market)}</td>
+        <td data-label="取得額">${yen(c.cost)}</td>
+        <td data-label="含み損益" class="${gainCls(c.pnl)}">${signedYen(c.pnl)}</td>
+        <td data-label="損益率" class="${gainCls(c.pnlPct)}">${pct(c.pnlPct)}</td>
+        <td data-label="構成比">${alloc != null ? alloc.toFixed(1) + "%" : "—"}</td>
         <td style="white-space:nowrap;">
           <button class="sell" data-sell="${h.id}">売却</button>
           <button class="x-btn" data-remove="${h.id}" title="記録のみ削除（余力に影響しません）">✕</button>
@@ -696,12 +783,17 @@ function renderChart(computed) {
 
 // ---- Holdings CRUD ----
 function addHolding() {
-  const code = document.getElementById("in-code").value.trim().replace(/\.T$/i, "");
+  // 英字を含む新形式コード (200A 等) や ETF・REIT に対応するため大文字に正規化
+  const code = document.getElementById("in-code").value.trim().toUpperCase().replace(/\.T$/, "");
   const name = document.getElementById("in-name").value.trim();
   const shares = parseFloat(document.getElementById("in-shares").value);
   const avgPrice = parseFloat(document.getElementById("in-price").value);
 
-  if (!/^\d{4,5}$/.test(code)) { alert("銘柄コードは4-5桁の数字で入力してください"); return; }
+  // 4-5桁の英数字 (例: 7203 / 200A / 1306 / 8951)。最低1桁は数字必須。
+  if (!/^[0-9A-Z]{4,5}$/.test(code) || !/\d/.test(code)) {
+    alert("銘柄コードは4-5桁の英数字で入力してください（例: 7203, 200A, 1306）");
+    return;
+  }
   if (!shares || shares <= 0) { alert("株数を正しく入力してください"); return; }
   if (!avgPrice || avgPrice <= 0) { alert("取得単価を正しく入力してください"); return; }
 
